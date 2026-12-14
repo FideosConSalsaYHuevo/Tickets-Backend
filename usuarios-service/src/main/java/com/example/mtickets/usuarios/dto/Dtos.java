@@ -15,6 +15,18 @@ public final class Dtos {
     public record LoginRequest(@NotBlank String correo, @NotBlank String password) {
     }
 
+    public record SolicitarRecuperacionRequest(@NotBlank @Email String correo) {
+    }
+
+    public record SolicitarRecuperacionResponse(String mensaje, String codigoDemo) {
+    }
+
+    public record RestablecerPasswordRequest(
+            @NotBlank @Email String correo,
+            @NotBlank String codigo,
+            @NotBlank @Size(min = 6, max = 100) String nuevaPassword) {
+    }
+
     public record CrearUsuarioRequest(
             @NotBlank @Size(max = 120) String nombre,
             @NotBlank @Size(max = 120) String cargo,

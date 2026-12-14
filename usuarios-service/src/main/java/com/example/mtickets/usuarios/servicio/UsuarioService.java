@@ -12,14 +12,23 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class UsuarioService {
 
+    private record CodigoRecuperacion(String codigo, Instant expiraEn) {
+    }
+
     private final UsuarioRepository repo;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final Map<String, CodigoRecuperacion> codigosRecuperacion = new ConcurrentHashMap<>();
+    private final SecureRandom random = new SecureRandom();
 
     public UsuarioService(UsuarioRepository repo, PasswordEncoder encoder, JwtService jwt) {
         this.repo = repo;
@@ -33,6 +42,39 @@ public class UsuarioService {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");
         }
         return new LoginResponse(jwt.crearToken(u), "Bearer", UsuarioDTO.de(u));
+    }
+
+    @Transactional(readOnly = true)
+    public SolicitarRecuperacionResponse solicitarRecuperacion(SolicitarRecuperacionRequest r) {
+        String correo = r.correo().trim().toLowerCase();
+        Usuario u = repo.findByCorreoIgnoreCase(correo).orElse(null);
+        if (u == null || !u.isActivo()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe una cuenta activa con ese correo");
+        }
+        String codigo = String.format("%06d", random.nextInt(1_000_000));
+        codigosRecuperacion.put(correo, new CodigoRecuperacion(codigo, Instant.now().plusSeconds(600)));
+        return new SolicitarRecuperacionResponse(
+                "Se generó un código de verificación válido por 10 minutos",
+                codigo
+        );
+    }
+
+    @Transactional
+    public void restablecerPassword(RestablecerPasswordRequest r) {
+        String correo = r.correo().trim().toLowerCase();
+        CodigoRecuperacion guardado = codigosRecuperacion.get(correo);
+        if (guardado == null || Instant.now().isAfter(guardado.expiraEn())) {
+            codigosRecuperacion.remove(correo);
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El código expiró o no ha sido solicitado");
+        }
+        if (!guardado.codigo().equals(r.codigo().trim())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El código de verificación es incorrecto");
+        }
+        Usuario u = repo.findByCorreoIgnoreCase(correo)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El usuario no existe"));
+        u.setPasswordHash(encoder.encode(r.nuevaPassword()));
+        repo.save(u);
+        codigosRecuperacion.remove(correo);
     }
 
     @Transactional(readOnly = true)
