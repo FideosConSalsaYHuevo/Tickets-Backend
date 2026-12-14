@@ -2,10 +2,10 @@ package com.example.mtickets.usuarios.web;
 
 import com.example.mtickets.usuarios.dto.Dtos.LoginRequest;
 import com.example.mtickets.usuarios.dto.Dtos.LoginResponse;
+import com.example.mtickets.usuarios.dto.Dtos.RegistroRequest;
 import com.example.mtickets.usuarios.dto.Dtos.RestablecerPasswordRequest;
 import com.example.mtickets.usuarios.dto.Dtos.SolicitarRecuperacionRequest;
 import com.example.mtickets.usuarios.dto.Dtos.SolicitarRecuperacionResponse;
-import com.example.mtickets.usuarios.dto.Dtos.RegistroRequest;
 import com.example.mtickets.usuarios.servicio.UsuarioService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -30,6 +30,12 @@ public class AuthController {
         return servicio.login(r);
     }
 
+    @PostMapping("/registro")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LoginResponse registro(@Valid @RequestBody RegistroRequest r) {
+        return servicio.registrar(r);
+    }
+
     @PostMapping("/recuperar-password/solicitar")
     public SolicitarRecuperacionResponse solicitarRecuperacion(@Valid @RequestBody SolicitarRecuperacionRequest r) {
         return servicio.solicitarRecuperacion(r);
@@ -39,11 +45,5 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void restablecerPassword(@Valid @RequestBody RestablecerPasswordRequest r) {
         servicio.restablecerPassword(r);
-    }
-
-    @PostMapping("/registro")
-    @ResponseStatus(HttpStatus.CREATED)
-    public LoginResponse registro(@Valid @RequestBody Dtos.RegistroRequest r) {
-        return servicio.registrar(r);
     }
 }
