@@ -145,4 +145,21 @@ public class UsuarioService {
     private Usuario buscar(Long id) {
         return repo.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El usuario no existe"));
     }
+
+    @Transactional
+    public LoginResponse registrar(RegistroRequest r) {
+        String correo = r.correo().trim().toLowerCase();
+        if (repo.existsByCorreoIgnoreCase(correo)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Ya existe una cuenta registrada con ese correo");
+        }
+        Usuario u = new Usuario();
+        u.setNombre(r.nombre().trim());
+        u.setCargo(r.cargo().trim());
+        u.setCorreo(correo);
+        u.setPasswordHash(encoder.encode(r.password()));
+        u.setRol(Rol.SOLICITANTE);
+        u.setActivo(true);
+        Usuario guardado = repo.save(u);
+        return new LoginResponse(jwt.crearToken(guardado), "Bearer", UsuarioDTO.de(guardado));
+    }
 }

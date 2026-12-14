@@ -62,4 +62,11 @@ public final class Dtos {
 
     public record LoginResponse(String token, String tipo, UsuarioDTO usuario) {
     }
+
+    public record RegistroRequest(
+            @NotBlank @Size(max = 120) String nombre,
+            @NotBlank @Size(max = 120) String cargo,
+            @NotBlank @Email @Size(max = 160) String correo,
+            @NotBlank @Size(min = 6, max = 100) String password) {
+    }
 }
