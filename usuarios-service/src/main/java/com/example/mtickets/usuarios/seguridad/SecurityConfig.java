@@ -29,19 +29,19 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filtros(HttpSecurity http, JwtService jwtService) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(a -> a
-                .requestMatchers("/error").permitAll()
-                .requestMatchers("/actuator/health").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                .anyRequest().authenticated())
-            .exceptionHandling(e -> e
-                .authenticationEntryPoint((req, res, ex) -> escribirError(res, 401,
-                        "Su sesión no es válida. Inicie sesión."))
-                .accessDeniedHandler((req, res, ex) -> escribirError(res, 403,
-                        "No tiene permiso para esta operación.")))
-            .addFilterBefore(new JwtAuthFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
+                        .anyRequest().authenticated())
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint((req, res, ex) -> escribirError(res, 401,
+                                "Su sesión no es válida. Inicie sesión."))
+                        .accessDeniedHandler((req, res, ex) -> escribirError(res, 403,
+                                "No tiene permiso para esta operación.")))
+                .addFilterBefore(new JwtAuthFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
